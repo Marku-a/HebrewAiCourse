@@ -1,0 +1,89 @@
+name: Narration audio + GitHub Pages
+
+on:
+  push:
+    paths-ignore: ['audio/**', '**.md']
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Regenerate all audio files'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: narration-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  VOICE: shaul   # Phonikud voices: shaul / michael
+
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: List narration sentences
+        run: node tools/extract-lines.mjs index.html > lines.json
+
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+
+      - name: Install TTS
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q -r tools/requirements.txt
+
+      - name: Cache models
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: tts-models-v1-${{ env.VOICE }}
+
+      - name: Download models
+        run: |
+          mkdir -p models && cd models
+          base=https://huggingface.co/thewh1teagle
+          [ -f phonikud-1.0.int8.onnx ] || curl -fsSLo phonikud-1.0.int8.onnx $base/phonikud-onnx/resolve/main/phonikud-1.0.int8.onnx
+          [ -f $VOICE.onnx ] || curl -fsSLo $VOICE.onnx $base/phonikud-tts-checkpoints/resolve/main/$VOICE.onnx
+          [ -f model.config.json ] || curl -fsSLo model.config.json $base/phonikud-tts-checkpoints/resolve/main/model.config.json
+
+      - name: Generate missing audio
+        run: python tools/make_audio.py lines.json --models models --voice $VOICE ${{ inputs.force && '--force' || '' }}
+
+      - name: Commit audio
+        run: |
+          git add -A audio
+          if git diff --cached --quiet; then echo "audio up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update narration audio"
+          git push
+
+      - name: Prepare site
+        run: |
+          mkdir -p _site && cp -r index.html audio _site/
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref_name == github.event.repository.default_branch
+        with: { path: _site }
+
+  deploy:
+    needs: audio
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
