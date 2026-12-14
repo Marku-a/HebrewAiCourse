@@ -73,6 +73,7 @@ jobs:
           # Set this repository secret to record with Google Chirp 3 HD; without it the open-source voice is used.
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
           GOOGLE_VOICE: he-IL-Chirp3-HD-Charon
+          GOOGLE_RATE: ${{ inputs.samples && '0.9' || '0.95' }}
           # Spending guard: the run stops before calling Google if it would pass these (free tier is 1,000,000 a month).
           MAX_RUN_CHARS: '40000'
           MAX_MONTH_CHARS: '150000'

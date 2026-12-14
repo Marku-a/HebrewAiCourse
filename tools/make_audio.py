@@ -159,6 +159,10 @@ if a.samples:
     if PROVIDER != "google":
         raise SystemExit("samples need GOOGLE_TTS_API_KEY")
     text = pathlib.Path(__file__).with_name("sample.txt").read_text("utf-8").strip()
+    # Chirp 3 HD markup: explicit pauses at commas and full stops, for a calmer, teacher-like delivery.
+    # A short pause only after a comma that ends a phrase of 3+ words, so short asides don't sound choppy.
+    text = re.sub(r"([^,:.!?]+)([,:])\s+", lambda m: m.group(1) + m.group(2) + (" [pause short] " if len(m.group(1).split()) >= 3 else " "), text)
+    text = re.sub(r"([.!?])\s+", r"\1 [pause] ", text)
     voices = [v.strip() for v in a.samples.split(",") if v.strip()]
     need = len(text) * len(voices)
     print(f"samples: {len(voices)} voices x {len(text)} chars = {need:,}; used this month {usage.get(month, 0):,}")
@@ -169,7 +173,7 @@ if a.samples:
         for v in voices:
             name = v if v.startswith("he-IL-") else f"he-IL-Chirp3-HD-{v}"
             add_usage(len(text))
-            r = gcall("text:synthesize", {"input": {"text": text},
+            r = gcall("text:synthesize", {"input": {"markup": text},
                       "voice": {"languageCode": "he-IL", "name": name},
                       "audioConfig": {"audioEncoding": "LINEAR16", "speakingRate": a.google_rate}})
             wav = pathlib.Path(tmp) / "s.wav"; wav.write_bytes(base64.b64decode(r["audioContent"]))
