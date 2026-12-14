@@ -26,9 +26,7 @@ END_PAD = 0.5
 # POLISH=1: short sentences a touch slower and long ones a touch quicker, like a speaker,
 # and every file brought to the same loudness so sentences don't jump in volume.
 POLISH = os.environ.get("PIPER_POLISH", "0") == "1"
-# RATE>0: every phrase is re-timed to this many phonemes per second, so no sentence rushes and swallows sounds
-RATE = float(os.environ.get("PIPER_RATE", "0"))
-SETTINGS = f"v2|{LENGTH}|{sorted(PAUSE.items())}|{END_PAD}" + ("" if (SPLIT, NOISE, NOISE_W) == ("clause", 0.667, 0.8) else f"|{SPLIT}|{NOISE}|{NOISE_W}") + ("|polish1" if POLISH else "") + (f"|rate{RATE}" if RATE else "")
+SETTINGS = f"v2|{LENGTH}|{sorted(PAUSE.items())}|{END_PAD}" + ("" if (SPLIT, NOISE, NOISE_W) == ("clause", 0.667, 0.8) else f"|{SPLIT}|{NOISE}|{NOISE_W}") + ("|polish1" if POLISH else "")
 
 ap = argparse.ArgumentParser()
 ap.add_argument("lines")
@@ -261,13 +259,6 @@ elif todo:
                 chunk = parts[j].strip()
                 if re.search(r"\w", chunk):
                     s, sr = tts.create(chunk, is_phonemes=True, length_scale=ls, noise_scale=NOISE, noise_w=NOISE_W)
-                    if RATE:
-                        e = np.abs(s.astype(np.float32)); thr = 0.03 * e.max(); idx = np.where(e > thr)[0]
-                        dur = (idx[-1] - idx[0]) / sr if len(idx) else 0
-                        nph = sum(ch.isalpha() for ch in chunk)
-                        if dur > 0.2 and nph:
-                            ls2 = min(max(ls * (nph / dur) / RATE, ls * 0.85), ls * 1.5)
-                            s, sr = tts.create(chunk, is_phonemes=True, length_scale=ls2, noise_scale=NOISE, noise_w=NOISE_W)
                     audio.append(s.astype(np.float32))
                 if j + 1 < len(parts):
                     audio.append(np.zeros(int(sr * PAUSE.get(parts[j + 1].strip(), 0.3)), np.float32))
