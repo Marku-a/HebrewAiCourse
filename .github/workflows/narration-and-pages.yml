@@ -9,6 +9,10 @@ on:
         description: 'Regenerate all audio files'
         type: boolean
         default: false
+      samples:
+        description: 'Only record tools/sample.txt in these Google voices (comma-separated), e.g. Sulafat,Achird'
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -72,12 +76,13 @@ jobs:
           # Spending guard: the run stops before calling Google if it would pass these (free tier is 1,000,000 a month).
           MAX_RUN_CHARS: '40000'
           MAX_MONTH_CHARS: '150000'
-        run: python tools/make_audio.py lines.json --models models --voice $VOICE ${{ inputs.force && '--force' || '' }}
+          SAMPLES: ${{ inputs.samples }}
+        run: python tools/make_audio.py lines.json --models models --voice $VOICE ${{ inputs.force && '--force' || '' }} --samples "$SAMPLES"
 
       - name: Commit audio
         if: success() || failure()   # also keep what was recorded, and the usage count, if a run stops halfway
         run: |
-          git add -A audio
+          git add -A audio audio-samples 2>/dev/null || git add -A audio
           if git diff --cached --quiet; then echo "audio up to date"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898729+github-actions[bot]@users.noreply.github.com"

@@ -28,6 +28,7 @@ ap.add_argument("--max-run-chars", type=int, default=int(os.environ.get("MAX_RUN
                 help="refuse a Google run that would send more characters than this")
 ap.add_argument("--max-month-chars", type=int, default=int(os.environ.get("MAX_MONTH_CHARS", "150000")),
                 help="refuse a Google run that would take this month's total above this (free tier: 1,000,000)")
+ap.add_argument("--samples", default="", help="comma-separated Google voices: record tools/sample.txt in each, into audio-samples/, then stop")
 ap.add_argument("--google-rate", type=float, default=float(os.environ.get("GOOGLE_RATE", "0.95")))
 ap.add_argument("--out", default="audio")
 ap.add_argument("--lexicon", default=str(pathlib.Path(__file__).with_name("lexicon.tsv")))
@@ -153,6 +154,29 @@ if todo and PROVIDER == "google" and not a.show:
 def add_usage(n):
     usage[month] = usage.get(month, 0) + n
     usage_path.write_text(json.dumps(usage, indent=1) + "\n", "utf-8")
+
+if a.samples:
+    if PROVIDER != "google":
+        raise SystemExit("samples need GOOGLE_TTS_API_KEY")
+    text = pathlib.Path(__file__).with_name("sample.txt").read_text("utf-8").strip()
+    voices = [v.strip() for v in a.samples.split(",") if v.strip()]
+    need = len(text) * len(voices)
+    print(f"samples: {len(voices)} voices x {len(text)} chars = {need:,}; used this month {usage.get(month, 0):,}")
+    if need > a.max_run_chars or usage.get(month, 0) + need > a.max_month_chars:
+        raise SystemExit("STOPPED before calling Google: over the character limit. Nothing was sent.")
+    sdir = pathlib.Path("audio-samples"); sdir.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        for v in voices:
+            name = v if v.startswith("he-IL-") else f"he-IL-Chirp3-HD-{v}"
+            add_usage(len(text))
+            r = gcall("text:synthesize", {"input": {"text": text},
+                      "voice": {"languageCode": "he-IL", "name": name},
+                      "audioConfig": {"audioEncoding": "LINEAR16", "speakingRate": a.google_rate}})
+            wav = pathlib.Path(tmp) / "s.wav"; wav.write_bytes(base64.b64decode(r["audioContent"]))
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(wav), "-ac", "1",
+                            "-codec:a", "libmp3lame", "-b:a", "64k", str(sdir / f"{name.split('-')[-1]}.mp3")], check=True)
+            print("recorded", name)
+    raise SystemExit
 
 if todo and PROVIDER == "google":
     with tempfile.TemporaryDirectory() as tmp:
