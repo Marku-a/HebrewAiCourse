@@ -57,6 +57,10 @@ jobs:
           [ -f model.config.json ] || curl -fsSLo model.config.json $base/phonikud-tts-checkpoints/resolve/main/model.config.json
 
       - name: Generate missing audio
+        env:
+          # Set this repository secret to record with Google Chirp 3 HD; without it the open-source voice is used.
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+          GOOGLE_VOICE: he-IL-Chirp3-HD-Charon
         run: python tools/make_audio.py lines.json --models models --voice $VOICE ${{ inputs.force && '--force' || '' }}
 
       - name: Commit audio

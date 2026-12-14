@@ -1,0 +1,47 @@
+# Text substitutions used only with the Google voice: phrase as written in the narration <TAB> what to send to Google.
+# English terms go in English letters, which the Hebrew Chirp voices read with English pronunciation.
+# Longer phrases first. Edit, push, and the Action re-records only the sentences that change.
+פְּרוֹמְפְּט אֶנְגִ׳ינִירִינְג	prompt engineering
+פְּרוֹמְפְּט קֶשִׁינְג	prompt caching
+קוֹנְטֶקְסְט אֶנְגִ׳ינִירִינְג	context engineering
+קוֹנְטֶקְסְט וִינְדוֹאוּ	context window
+קוֹנְטֶקְסְט רוֹט	context rot
+סִיסְטֶם פְּרוֹמְפְּט	system prompt
+הְיוּמֶן אִין דֶה לוּפּ	human in the loop
+אִין דִיסְטְרִיבְּיוּשֶׁן	in distribution
+רִיוֹוֹרְד הָאקִינְג	reward hacking
+פְּרִי טְרֵיינִינְג	pre-training
+פַיין טְיוּנִינְג	fine-tuning
+טוּל קוֹלִינְג	tool calling
+זִירוֹ שׁוֹט	zero-shot
+פְיוּ שׁוֹט	few-shot
+רֶד טִימִינְג	red teaming
+אֵייצ׳ טִי טִי פִּי	HTTP
+ב־אֶם סִי פִּי	ב־MCP
+אֶם סִי פִּי	MCP
+אֶל אֶל אֶם	LLM
+טוֹפּ פִּי	top-p
+אִינִישְׁיָאלַייז	initialize
+אֵייגֶ׳נְט	agent
+אֶמְבֶּדִינְגְס	embeddings
+אַסִיסְטֶנְט	assistant
+גְרָאוּנְדִינְג	grounding
+גֵ׳יילְבְּרֵייק	jailbreak
+גַארְדְרֵיילְס	guardrails
+הַרְנֶס	harness
+הָלוּסִינֵיישֶן	hallucination
+הוּקְס	hooks
+ואִיוָולְס	ו-evals
+טְרֵייסִינְג	tracing
+טוֹקֶנִים	טוֹקֶנִים
+טוֹקֶנַייזֶר	tokenizer
+סְטֵייטְלֶס	stateless
+סַמְפְּלִינְג	sampling
+סַנְדְבּוֹקְס	sandbox
+רָאג	RAG
+רוּבְּרִיק	rubric
+טוקנים	טוֹקֶנִים
+טוקן	טוֹקֶן
+קרסור	Cursor
+קלוד	Claude
+ג׳ייסון	JSON

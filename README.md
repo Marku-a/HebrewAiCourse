@@ -14,6 +14,9 @@
 ## הקול
 הקריינות נוצרת ב־[Phonikud](https://github.com/thewh1teagle/phonikud) (ניקוד ופונמות בעברית) עם קול Piper, הכול רץ מקומית בלי מפתח API. המודלים ([phonikud-tts-checkpoints](https://huggingface.co/thewh1teagle/phonikud-tts-checkpoints)) ברישיון CC BY-NC 4.0, לשימוש לא מסחרי וחינוכי. להחלפת קול: לשנות את `VOICE` ב־workflow (`shaul` או `michael`) ולהריץ אותו ידנית.
 
+## קול Google (מומלץ)
+אם בריפו מוגדר secret בשם `GOOGLE_TTS_API_KEY`, ה־Action מקליט בקול Google Chirp 3 HD בעברית (`GOOGLE_VOICE` ב־workflow). מונחים באנגלית מוחלפים לפני השליחה לפי `tools/google_say.tsv`. בלי המפתח נשאר הקול הפתוח, עם מילון ההגייה `tools/lexicon.tsv`.
+
 ## הרצה מקומית
 ```bash
 node tools/extract-lines.mjs index.html > lines.json

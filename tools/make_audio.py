@@ -9,7 +9,7 @@ on CPU. Models: https://huggingface.co/thewh1teagle (CC BY-NC 4.0, educational u
 Pronunciation fixes live in tools/lexicon.tsv. A sentence is re-recorded when its
 text, the voice, the settings below, or a lexicon entry it uses changes.
 """
-import argparse, hashlib, json, pathlib, re, subprocess, tempfile
+import argparse, base64, hashlib, json, os, pathlib, re, subprocess, tempfile, time, urllib.request, urllib.error
 import numpy as np
 
 # Pacing. LENGTH > 1 is slower. Pauses in seconds.
@@ -21,7 +21,10 @@ SETTINGS = f"v2|{LENGTH}|{sorted(PAUSE.items())}|{END_PAD}"
 ap = argparse.ArgumentParser()
 ap.add_argument("lines")
 ap.add_argument("--models", default="models")
-ap.add_argument("--voice", default="shaul")
+ap.add_argument("--voice", default="shaul", help="Piper voice (shaul / michael)")
+ap.add_argument("--google-voice", default=os.environ.get("GOOGLE_VOICE", "he-IL-Chirp3-HD-Charon"),
+                help="Google voice; used when GOOGLE_TTS_API_KEY is set")
+ap.add_argument("--google-rate", type=float, default=float(os.environ.get("GOOGLE_RATE", "0.95")))
 ap.add_argument("--out", default="audio")
 ap.add_argument("--lexicon", default=str(pathlib.Path(__file__).with_name("lexicon.tsv")))
 ap.add_argument("--force", action="store_true", help="re-record every sentence")
@@ -46,7 +49,54 @@ def lex_for(word):
 out = pathlib.Path(a.out); out.mkdir(exist_ok=True)
 lines = json.load(open(a.lines, encoding="utf-8"))
 
+# ---- Google Cloud TTS (Chirp 3 HD), used when the key is present ----
+GKEY = os.environ.get("GOOGLE_TTS_API_KEY", "").strip()
+SAY = []
+say_path = pathlib.Path(__file__).with_name("google_say.tsv")
+if say_path.exists():
+    for line in open(say_path, encoding="utf-8"):
+        if line.strip() and not line.startswith("#"):
+            k, v = line.rstrip("\n").split("\t")[:2]
+            SAY.append((k.strip(), v.strip()))
+    SAY.sort(key=lambda kv: -len(kv[0]))
+
+def google_text(text):
+    for k, v in SAY:
+        text = text.replace(k, v)
+    return text
+
+def gcall(path, body=None):
+    req = urllib.request.Request("https://texttospeech.googleapis.com/v1/" + path,
+                                 data=json.dumps(body).encode() if body else None,
+                                 headers={"x-goog-api-key": GKEY, "Content-Type": "application/json"})
+    for attempt in range(5):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            msg = e.read().decode(errors="replace")[:400]
+            if e.code in (429, 500, 503) and attempt < 4:
+                time.sleep(2 ** attempt); continue
+            raise SystemExit(f"Google TTS error {e.code}: {msg}")
+
+PROVIDER = "google" if GKEY else "piper"
+if PROVIDER == "google":
+    names = [v["name"] for v in gcall("voices?languageCode=he-IL").get("voices", [])]
+    chirp = sorted(n for n in names if "Chirp3-HD" in n)
+    print("Google he-IL Chirp 3 HD voices:", ", ".join(chirp) or "none", flush=True)
+    if a.google_voice not in names:
+        if not chirp:
+            raise SystemExit("No he-IL Chirp 3 HD voice is available for this key")
+        print(f"voice {a.google_voice} not found, using {chirp[0]}")
+        a.google_voice = chirp[0]
+    VOICE_ID = f"google|{a.google_voice}|{a.google_rate}"
+else:
+    VOICE_ID = f"piper|{a.voice}|{SETTINGS}"
+print("engine:", VOICE_ID, flush=True)
+
 def recipe(text):
+    if PROVIDER == "google":
+        return hashlib.sha1(f"{VOICE_ID}|{google_text(text)}".encode()).hexdigest()[:12]
     used = sorted({f"{w}={lex_for(w)}" for w in text.split() if lex_for(w)})
     return hashlib.sha1(f"{a.voice}|{SETTINGS}|{text}|{used}".encode()).hexdigest()[:12]
 
@@ -79,7 +129,28 @@ def to_phonemes(nak, phonemize, text):
         res.append(p)
     return " ".join(res)
 
-if todo:
+def to_mp3(src, dst):
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(src),
+                    "-af", "silenceremove=start_periods=1:start_threshold=-50dB,apad=pad_dur=0.35",
+                    "-ac", "1", "-codec:a", "libmp3lame", "-b:a", "64k", str(dst)], check=True)
+
+if todo and PROVIDER == "google":
+    with tempfile.TemporaryDirectory() as tmp:
+        for i, l in enumerate(todo, 1):
+            if a.show:
+                print(l["text"], "\n  ", google_text(l["text"])); continue
+            r = gcall("text:synthesize", {
+                "input": {"text": google_text(l["text"])},
+                "voice": {"languageCode": "he-IL", "name": a.google_voice},
+                "audioConfig": {"audioEncoding": "LINEAR16", "speakingRate": a.google_rate}})
+            wav = pathlib.Path(tmp) / "g.wav"
+            wav.write_bytes(base64.b64decode(r["audioContent"]))
+            to_mp3(wav, out / f"{l['key']}.mp3")
+            if i % 25 == 0 or i == len(todo):
+                print(f"  {i}/{len(todo)}", flush=True)
+    if a.show:
+        raise SystemExit
+elif todo:
     from phonikud_onnx import Phonikud
     from phonikud import phonemize
     m = pathlib.Path(a.models)
@@ -120,7 +191,8 @@ for f in out.glob("*.mp3"):
         f.unlink(); print("removed", f.name)
 
 srt = sorted(lines, key=lambda l: l["key"])
-man = {"voice": a.voice, "engine": "phonikud+piper",
+man = {"voice": a.google_voice if PROVIDER == "google" else a.voice,
+       "engine": "google-chirp3-hd" if PROVIDER == "google" else "phonikud+piper",
        "items": {l["key"]: l["text"] for l in srt},
        "recipes": {l["key"]: recipe(l["text"]) for l in srt}}
 man_path.write_text(json.dumps(man, ensure_ascii=False, indent=0) + "\n", "utf-8")
