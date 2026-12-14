@@ -24,6 +24,10 @@ ap.add_argument("--models", default="models")
 ap.add_argument("--voice", default="shaul", help="Piper voice (shaul / michael)")
 ap.add_argument("--google-voice", default=os.environ.get("GOOGLE_VOICE", "he-IL-Chirp3-HD-Charon"),
                 help="Google voice; used when GOOGLE_TTS_API_KEY is set")
+ap.add_argument("--max-run-chars", type=int, default=int(os.environ.get("MAX_RUN_CHARS", "40000")),
+                help="refuse a Google run that would send more characters than this")
+ap.add_argument("--max-month-chars", type=int, default=int(os.environ.get("MAX_MONTH_CHARS", "150000")),
+                help="refuse a Google run that would take this month's total above this (free tier: 1,000,000)")
 ap.add_argument("--google-rate", type=float, default=float(os.environ.get("GOOGLE_RATE", "0.95")))
 ap.add_argument("--out", default="audio")
 ap.add_argument("--lexicon", default=str(pathlib.Path(__file__).with_name("lexicon.tsv")))
@@ -134,13 +138,31 @@ def to_mp3(src, dst):
                     "-af", "silenceremove=start_periods=1:start_threshold=-50dB,apad=pad_dur=0.35",
                     "-ac", "1", "-codec:a", "libmp3lame", "-b:a", "64k", str(dst)], check=True)
 
+# ---- spending guard: Google bills past 1M characters a month, so we never get near it ----
+usage_path = out / "google-usage.json"
+usage = json.loads(usage_path.read_text("utf-8")) if usage_path.exists() else {}
+month = time.strftime("%Y-%m", time.gmtime())
+if todo and PROVIDER == "google" and not a.show:
+    need = sum(len(google_text(l["text"])) for l in todo)
+    used = usage.get(month, 0)
+    print(f"Google characters: this run {need:,}, used this month {used:,}, "
+          f"limits {a.max_run_chars:,} a run and {a.max_month_chars:,} a month (free tier 1,000,000)", flush=True)
+    if need > a.max_run_chars or used + need > a.max_month_chars:
+        raise SystemExit("STOPPED before calling Google: this run would pass the character limit. Nothing was sent.")
+
+def add_usage(n):
+    usage[month] = usage.get(month, 0) + n
+    usage_path.write_text(json.dumps(usage, indent=1) + "\n", "utf-8")
+
 if todo and PROVIDER == "google":
     with tempfile.TemporaryDirectory() as tmp:
         for i, l in enumerate(todo, 1):
             if a.show:
                 print(l["text"], "\n  ", google_text(l["text"])); continue
+            gt = google_text(l["text"])
+            add_usage(len(gt))  # counted before the call, so a failed call is still counted
             r = gcall("text:synthesize", {
-                "input": {"text": google_text(l["text"])},
+                "input": {"text": gt},
                 "voice": {"languageCode": "he-IL", "name": a.google_voice},
                 "audioConfig": {"audioEncoding": "LINEAR16", "speakingRate": a.google_rate}})
             wav = pathlib.Path(tmp) / "g.wav"

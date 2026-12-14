@@ -16,7 +16,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: narration-${{ github.ref }}
+  group: narration
   cancel-in-progress: false
 
 env:
@@ -61,9 +61,13 @@ jobs:
           # Set this repository secret to record with Google Chirp 3 HD; without it the open-source voice is used.
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
           GOOGLE_VOICE: he-IL-Chirp3-HD-Charon
+          # Spending guard: the run stops before calling Google if it would pass these (free tier is 1,000,000 a month).
+          MAX_RUN_CHARS: '40000'
+          MAX_MONTH_CHARS: '150000'
         run: python tools/make_audio.py lines.json --models models --voice $VOICE ${{ inputs.force && '--force' || '' }}
 
       - name: Commit audio
+        if: success() || failure()   # also keep what was recorded, and the usage count, if a run stops halfway
         run: |
           git add -A audio
           if git diff --cached --quiet; then echo "audio up to date"; exit 0; fi
