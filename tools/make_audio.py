@@ -84,7 +84,10 @@ def gcall(path, body=None):
                 time.sleep(2 ** attempt); continue
             raise SystemExit(f"Google TTS error {e.code}: {msg}")
 
-PROVIDER = "google" if GKEY else "piper"
+# TTS_ENGINE=piper (the default) records with the open-source voice even when a Google key is set;
+# TTS_ENGINE=google uses Google Chirp 3 HD. Voice samples (--samples) always use Google.
+ENGINE = os.environ.get("TTS_ENGINE", "piper").strip().lower()
+PROVIDER = "google" if GKEY and (ENGINE == "google" or a.samples) else "piper"
 if PROVIDER == "google":
     names = [v["name"] for v in gcall("voices?languageCode=he-IL").get("voices", [])]
     chirp = sorted(n for n in names if "Chirp3-HD" in n)
@@ -99,11 +102,18 @@ else:
     VOICE_ID = f"piper|{a.voice}|{SETTINGS}"
 print("engine:", VOICE_ID, flush=True)
 
+NARR_PATH = pathlib.Path(__file__).with_name("narration_he.json")
+NARR = json.loads(NARR_PATH.read_text("utf-8")) if NARR_PATH.exists() else {}
+KEY_OF = {l["text"]: l["key"] for l in lines}
+fnv_key = lambda text: KEY_OF.get(text, "")
+
 def recipe(text):
     if PROVIDER == "google":
         return hashlib.sha1(f"{VOICE_ID}|{google_text(text)}".encode()).hexdigest()[:12]
     used = sorted({f"{w}={lex_for(w)}" for w in text.split() if lex_for(w)})
-    return hashlib.sha1(f"{a.voice}|{SETTINGS}|{text}|{used}".encode()).hexdigest()[:12]
+    pre = NARR.get(fnv_key(text), {})
+    ph = pre.get("ph", "") if pre.get("text") == text else ""
+    return hashlib.sha1(f"{a.voice}|{SETTINGS}|{text}|{used}|{ph}".encode()).hexdigest()[:12]
 
 man_path = out / "manifest.json"
 old = json.loads(man_path.read_text("utf-8")) if man_path.exists() else {}
@@ -113,9 +123,12 @@ todo = [l for l in lines if a.force or a.show or old_rec.get(l["key"]) != recipe
 print(f"{len(lines)} sentences, {len(todo)} to record", flush=True)
 
 def to_phonemes(nak, phonemize, text):
-    """Whole-sentence phonemes from Phonikud, with lexicon words swapped in and small fixes."""
+    """Whole-sentence phonemes, with lexicon words swapped in and small fixes.
+    Uses the reviewed script in tools/narration_he.json (Dicta niqqud + Phonikud stress) when it has this sentence,
+    otherwise Phonikud on the plain text."""
     words = text.split()
-    ph = phonemize(nak.add_diacritics(text)).split()
+    pre = NARR.get(fnv_key(text), {})
+    ph = pre["ph"].split() if pre.get("text") == text and pre.get("ph") else phonemize(nak.add_diacritics(text)).split()
     if len(ph) != len(words):  # alignment lost: fall back to word by word
         ph = [phonemize(nak.add_diacritics(w)) for w in words]
     res = []
