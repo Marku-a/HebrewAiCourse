@@ -428,7 +428,7 @@ footer{padding:24px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1p
   </div>
 </section>
 
-<footer>מעבדת AI · 12 שיעורים בשני מסלולים. קריינות מוקלטת מראש בקול הפתוח של Phonikud ו-Piper (״שאול״, רישיון CC BY-NC לשימוש לא מסחרי), ובמקומות בלי הקלטה, מנוע הדיבור של הדפדפן.</footer>
+<footer>מעבדת AI · 12 שיעורים בשני מסלולים. קריינות מוקלטת מראש, ובמקומות בלי הקלטה, מנוע הדיבור של הדפדפן.<br><b>תודה לשאול אמסטרדמסקי:</b> קול הקריינות הוא קול סינתטי, לא שאול עצמו שמקריא. הוא נוצר במודל ״שאול״ של <a href="https://github.com/thewh1teagle/phonikud" target="_blank" rel="noopener">Phonikud</a> ו-<a href="https://github.com/rhasspy/piper" target="_blank" rel="noopener">Piper</a>, שאומן על הקלטות של שאול אמסטרדמסקי מתוך מאגר <a href="https://www.openslr.org/134/" target="_blank" rel="noopener">SASPEECH</a> (פודקאסט ״חיות כיס״ של כאן). הניקוד נעשה בעזרת Dicta. רישיון CC BY-NC 4.0, לשימוש לא מסחרי.</footer>
 
 <script>
 {
@@ -683,7 +683,7 @@ function playAud(s,ok,fail){const a=AUD.el||(AUD.el=new Audio());a.onended=a.one
  a.onended=ok;a.onerror=()=>fail('error');const p=a.play();if(p&&p.catch)p.catch(e=>fail(e&&e.name==='NotAllowedError'?'not-allowed':'error'))}
 const FIX='הדרך הקלה: לפתוח את הקורס בדפדפן Microsoft Edge, שיש בו קולות עבריים טבעיים (Avri ו־Hila). במחשב Windows אפשר גם להוסיף קול עברי: הגדרות ← זמן ושפה ← דיבור ← הוספת קולות ← עברית, ואז לרענן את הדף. במק, באייפון ובאייפד יש קול עברי מובנה ב־Safari. בכרום בלי קול עברי במערכת, לא תהיה הקראה.';
 function voiceNote(){const n=$('#vnote'),w=$('#pwarn'),c=V.ok?speechSynthesis.getVoices().length:0;
- if(AUD.keys){if(n)n.textContent='קריינות מוקלטת מראש בקול עברי, עובדת בכל דפדפן.';if(w)w.hidden=true;return}
+ if(AUD.keys){if(n)n.textContent='קריינות מוקלטת מראש בקול סינתטי שאומן על הקלטות של שאול אמסטרדמסקי (פרטים למטה). עובדת בכל דפדפן.';if(w)w.hidden=true;return}
  const msg=!V.ok?'הדפדפן הזה לא תומך בהקראה קולית, אז הכתוביות רצות לבד. ':V.voice?'':`לא נמצא קול עברי בדפדפן הזה (נמצאו ${c} קולות בשפות אחרות), אז הכתוביות רצות לבד. `;
  if(n)n.textContent=V.voice?('קול ההקראה: '+V.voice.name):msg+FIX;
  if(w){w.hidden=!!V.voice;$('#pwtxt').textContent=msg+FIX}}
