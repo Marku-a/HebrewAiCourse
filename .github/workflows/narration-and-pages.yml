@@ -79,7 +79,7 @@ jobs:
           PIPER_NOISE: "0.8"
           PIPER_NOISE_W: "1.0"
           PIPER_PAUSE_SCALE: "0.6"
-          PIPER_POLISH: "1"
+          PIPER_POLISH: "0"   # polish (loudnorm + pace by length) made it sound more robotic; keep exactly sample C
           GOOGLE_VOICE: he-IL-Chirp3-HD-Charon
           GOOGLE_RATE: ${{ inputs.samples && '0.9' || '0.95' }}
           # Spending guard: the run stops before calling Google if it would pass these (free tier is 1,000,000 a month).
