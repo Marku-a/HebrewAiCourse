@@ -411,7 +411,7 @@ footer{padding:24px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1p
       <span class="sp"></span>
       <button class="btn" id="replay">השמעה חוזרת</button>
       <label class="sr" for="rate" hidden>מהירות</label>
-      <select id="rate" aria-label="מהירות הקראה"><option value="0.85">איטי</option><option value="1" selected>רגיל</option><option value="1.2">מהיר</option></select>
+      <select id="rate" aria-label="מהירות הקראה"><option value="1" selected>×1</option><option value="1.25">×1.25</option><option value="1.5">×1.5</option><option value="2">×2</option></select>
       <button class="btn" id="mute" aria-pressed="false">כתוביות בלבד</button>
     </div>
     <div class="dots" id="dots"></div>
@@ -1095,7 +1095,8 @@ $('#next').onclick=()=>{if(si<L.scenes.length-1)go(si+1);else{location.hash=''}}
 $('#prev').onclick=()=>go(si-1);
 $('#replay').onclick=()=>{playing=true;updPlay();go(si)};
 $('#dots').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.k)};
-$('#rate').onchange=e=>{V.rate=+e.target.value};
+$('#rate').onchange=e=>{V.rate=+e.target.value;try{localStorage.setItem('aiRate',V.rate)}catch(x){}if(AUD.el)AUD.el.playbackRate=V.rate};
+{let r=1;try{r=+localStorage.getItem('aiRate')||1}catch(x){}if([1,1.25,1.5,2].includes(r)){V.rate=r;$('#rate').value=String(r)}}
 $('#mute').onclick=e=>{V.mute=!V.mute;e.currentTarget.setAttribute('aria-pressed',V.mute);if(playing)speakScene()};
 $('#back').onclick=()=>{location.hash=''};
 document.addEventListener('keydown',e=>{if($('#player').hidden)return;const tg=e.target.tagName;if(/INPUT|TEXTAREA|SELECT/.test(tg))return;
