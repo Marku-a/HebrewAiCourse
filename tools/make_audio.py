@@ -23,7 +23,10 @@ MIN_PHRASE = 6
 PSCALE = float(os.environ.get("PIPER_PAUSE_SCALE", "1"))
 PAUSE = {k: round(v * PSCALE, 3) for k, v in {",": 0.32, ":": 0.42, ";": 0.42, "—": 0.38, "-": 0.3}.items()}
 END_PAD = 0.5
-SETTINGS = f"v2|{LENGTH}|{sorted(PAUSE.items())}|{END_PAD}" + ("" if (SPLIT, NOISE, NOISE_W) == ("clause", 0.667, 0.8) else f"|{SPLIT}|{NOISE}|{NOISE_W}")
+# POLISH=1: short sentences a touch slower and long ones a touch quicker, like a speaker,
+# and every file brought to the same loudness so sentences don't jump in volume.
+POLISH = os.environ.get("PIPER_POLISH", "0") == "1"
+SETTINGS = f"v2|{LENGTH}|{sorted(PAUSE.items())}|{END_PAD}" + ("" if (SPLIT, NOISE, NOISE_W) == ("clause", 0.667, 0.8) else f"|{SPLIT}|{NOISE}|{NOISE_W}") + ("|polish1" if POLISH else "")
 
 ap = argparse.ArgumentParser()
 ap.add_argument("lines")
@@ -239,6 +242,8 @@ elif todo:
     with tempfile.TemporaryDirectory() as tmp:
         for i, l in enumerate(todo, 1):
             ph = to_phonemes(nak, phonemize, l["text"])
+            nw = len(l["text"].split())
+            ls = LENGTH * ((1.05 if nw <= 5 else 0.97 if nw >= 18 else 1.0) if POLISH else 1.0)
             # split at clause punctuation and record each clause, with a real pause between them
             parts = [p for p in re.split(r"\s*([,:;—]|\s-\s)\s*", ph) if p is not None]
             if SPLIT != "clause":   # merge clauses back, keeping the comma inside so the voice still marks it
@@ -253,7 +258,7 @@ elif todo:
             for j in range(0, len(parts), 2):
                 chunk = parts[j].strip()
                 if re.search(r"\w", chunk):
-                    s, sr = tts.create(chunk, is_phonemes=True, length_scale=LENGTH, noise_scale=NOISE, noise_w=NOISE_W)
+                    s, sr = tts.create(chunk, is_phonemes=True, length_scale=ls, noise_scale=NOISE, noise_w=NOISE_W)
                     audio.append(s.astype(np.float32))
                 if j + 1 < len(parts):
                     audio.append(np.zeros(int(sr * PAUSE.get(parts[j + 1].strip(), 0.3)), np.float32))
@@ -261,7 +266,8 @@ elif todo:
             wav = pathlib.Path(tmp) / "x.wav"
             sf.write(wav, np.concatenate(audio), sr)
             subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(wav),
-                            "-af", "silenceremove=start_periods=1:start_threshold=-50dB",
+                            "-af", "silenceremove=start_periods=1:start_threshold=-50dB"
+                                   + (",highpass=f=60,loudnorm=I=-18:TP=-2:LRA=9,aresample=22050" if POLISH else ""),
                             "-ac", "1", "-codec:a", "libmp3lame", "-b:a", "48k",
                             str(out / f"{l['key']}.mp3")], check=True)
             if i % 25 == 0 or i == len(todo):

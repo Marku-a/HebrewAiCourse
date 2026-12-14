@@ -73,6 +73,13 @@ jobs:
           # Set this repository secret to record with Google Chirp 3 HD; without it the open-source voice is used.
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
           TTS_ENGINE: piper   # piper = open-source voice "shaul" (chosen by Asaf); google = Chirp 3 HD
+          # Delivery "C" chosen by Asaf: split only long sentences, livelier voice, shorter pauses, polish.
+          PIPER_SPLIT: long
+          PIPER_LENGTH: "1.15"
+          PIPER_NOISE: "0.8"
+          PIPER_NOISE_W: "1.0"
+          PIPER_PAUSE_SCALE: "0.6"
+          PIPER_POLISH: "1"
           GOOGLE_VOICE: he-IL-Chirp3-HD-Charon
           GOOGLE_RATE: ${{ inputs.samples && '0.9' || '0.95' }}
           # Spending guard: the run stops before calling Google if it would pass these (free tier is 1,000,000 a month).
