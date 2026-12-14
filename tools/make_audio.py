@@ -13,10 +13,17 @@ import argparse, base64, hashlib, json, os, pathlib, re, subprocess, tempfile, t
 import numpy as np
 
 # Pacing. LENGTH > 1 is slower. Pauses in seconds.
-LENGTH = 1.18
-PAUSE = {",": 0.32, ":": 0.42, ";": 0.42, "—": 0.38, "-": 0.3}
+# Delivery. SPLIT: "clause" records every clause separately (clear but choppy), "long" splits only after
+# a phrase of MIN_PHRASE+ words, "none" lets the voice carry the whole sentence (most flowing).
+LENGTH = float(os.environ.get("PIPER_LENGTH", "1.18"))
+NOISE = float(os.environ.get("PIPER_NOISE", "0.667"))      # voice variation (model default 0.667)
+NOISE_W = float(os.environ.get("PIPER_NOISE_W", "0.8"))    # timing variation (model default 0.8)
+SPLIT = os.environ.get("PIPER_SPLIT", "clause")
+MIN_PHRASE = 6
+PSCALE = float(os.environ.get("PIPER_PAUSE_SCALE", "1"))
+PAUSE = {k: round(v * PSCALE, 3) for k, v in {",": 0.32, ":": 0.42, ";": 0.42, "—": 0.38, "-": 0.3}.items()}
 END_PAD = 0.5
-SETTINGS = f"v2|{LENGTH}|{sorted(PAUSE.items())}|{END_PAD}"
+SETTINGS = f"v2|{LENGTH}|{sorted(PAUSE.items())}|{END_PAD}" + ("" if (SPLIT, NOISE, NOISE_W) == ("clause", 0.667, 0.8) else f"|{SPLIT}|{NOISE}|{NOISE_W}")
 
 ap = argparse.ArgumentParser()
 ap.add_argument("lines")
@@ -234,11 +241,19 @@ elif todo:
             ph = to_phonemes(nak, phonemize, l["text"])
             # split at clause punctuation and record each clause, with a real pause between them
             parts = [p for p in re.split(r"\s*([,:;—]|\s-\s)\s*", ph) if p is not None]
+            if SPLIT != "clause":   # merge clauses back, keeping the comma inside so the voice still marks it
+                merged = [parts[0]]
+                for j in range(1, len(parts), 2):
+                    if SPLIT == "none" or len(merged[-1].split()) < MIN_PHRASE:
+                        merged[-1] = merged[-1] + parts[j] + " " + parts[j + 1]
+                    else:
+                        merged += [parts[j], parts[j + 1]]
+                parts = merged
             audio, sr = [], 22050
             for j in range(0, len(parts), 2):
                 chunk = parts[j].strip()
                 if re.search(r"\w", chunk):
-                    s, sr = tts.create(chunk, is_phonemes=True, length_scale=LENGTH)
+                    s, sr = tts.create(chunk, is_phonemes=True, length_scale=LENGTH, noise_scale=NOISE, noise_w=NOISE_W)
                     audio.append(s.astype(np.float32))
                 if j + 1 < len(parts):
                     audio.append(np.zeros(int(sr * PAUSE.get(parts[j + 1].strip(), 0.3)), np.float32))
