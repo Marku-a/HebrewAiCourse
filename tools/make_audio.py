@@ -159,10 +159,9 @@ if a.samples:
     if PROVIDER != "google":
         raise SystemExit("samples need GOOGLE_TTS_API_KEY")
     text = pathlib.Path(__file__).with_name("sample.txt").read_text("utf-8").strip()
-    # Chirp 3 HD markup: explicit pauses at commas and full stops, for a calmer, teacher-like delivery.
-    # A short pause only after a comma that ends a phrase of 3+ words, so short asides don't sound choppy.
-    text = re.sub(r"([^,:.!?]+)([,:])\s+", lambda m: m.group(1) + m.group(2) + (" [pause short] " if len(m.group(1).split()) >= 3 else " "), text)
-    text = re.sub(r"([.!?])\s+", r"\1 [pause] ", text)
+    # he-IL does not take pause tags, so each sentence is recorded on its own and joined with real silence.
+    chunks = [c.strip() for c in re.split(r"(?<=[.!?])\s+", text) if c.strip()]
+    GAP = 0.6
     voices = [v.strip() for v in a.samples.split(",") if v.strip()]
     need = len(text) * len(voices)
     print(f"samples: {len(voices)} voices x {len(text)} chars = {need:,}; used this month {usage.get(month, 0):,}")
@@ -172,13 +171,18 @@ if a.samples:
     with tempfile.TemporaryDirectory() as tmp:
         for v in voices:
             name = v if v.startswith("he-IL-") else f"he-IL-Chirp3-HD-{v}"
-            add_usage(len(text))
-            r = gcall("text:synthesize", {"input": {"markup": text},
-                      "voice": {"languageCode": "he-IL", "name": name},
-                      "audioConfig": {"audioEncoding": "LINEAR16", "speakingRate": a.google_rate}})
-            wav = pathlib.Path(tmp) / "s.wav"; wav.write_bytes(base64.b64decode(r["audioContent"]))
-            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(wav), "-ac", "1",
-                            "-codec:a", "libmp3lame", "-b:a", "64k", str(sdir / f"{name.split('-')[-1]}.mp3")], check=True)
+            import wave
+            pcm, sr = b"", 24000
+            for c in chunks:
+                add_usage(len(c))
+                r = gcall("text:synthesize", {"input": {"text": c},
+                          "voice": {"languageCode": "he-IL", "name": name},
+                          "audioConfig": {"audioEncoding": "LINEAR16", "speakingRate": a.google_rate}})
+                wav = pathlib.Path(tmp) / "s.wav"; wav.write_bytes(base64.b64decode(r["audioContent"]))
+                with wave.open(str(wav)) as w:
+                    sr = w.getframerate(); pcm += w.readframes(w.getnframes()) + b"\0\0" * int(sr * GAP)
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(sr), "-ac", "1", "-i", "pipe:0",
+                            "-codec:a", "libmp3lame", "-b:a", "64k", str(sdir / f"{name.split('-')[-1]}.mp3")], input=pcm, check=True)
             print("recorded", name)
     raise SystemExit
 
