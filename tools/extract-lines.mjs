@@ -16,7 +16,8 @@ const sents = Function('return ' + grab('const sents=', ';\n').slice('const sent
 const fnv = s => { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(s)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0 } return h.toString(16).padStart(8, '0') };
 
 const out = new Map();
-const add = t => sents(t || '').forEach(s => out.set(fnv(s), s));
+// last: the sentence ends its scene (it gets a full stop; the others keep the voice going)
+const add = t => { const ss = sents(t || ''); ss.forEach((s, i) => { const k = fnv(s); const prev = out.get(k); out.set(k, { text: s, last: (prev ? prev.last : false) || i === ss.length - 1 }) }) };
 for (const l of LESSONS) for (const sc of l.scenes) add(sc.s);
 add(TESTLINE);
-process.stdout.write(JSON.stringify([...out].map(([key, text]) => ({ key, text })), null, 1) + '\n');
+process.stdout.write(JSON.stringify([...out].map(([key, v]) => ({ key, text: v.text, last: v.last })), null, 1) + '\n');

@@ -28,7 +28,10 @@ END_PAD = 0.5
 POLISH = os.environ.get("PIPER_POLISH", "0") == "1"
 # RATE>0: every phrase is re-timed to this many phonemes per second, so no sentence rushes and swallows sounds
 RATE = float(os.environ.get("PIPER_RATE", "0"))
-SETTINGS = f"v2|{LENGTH}|{sorted(PAUSE.items())}|{END_PAD}" + ("" if (SPLIT, NOISE, NOISE_W) == ("clause", 0.667, 0.8) else f"|{SPLIT}|{NOISE}|{NOISE_W}") + ("|polish1" if POLISH else "") + (f"|rate{RATE}" if RATE else "")
+# CONT=1: a sentence that does not end its scene is read with a "continuing" tune instead of a final drop,
+# so the narration flows on like a person talking instead of closing every sentence the same way
+CONT = os.environ.get("PIPER_CONT", "0") == "1"
+SETTINGS = f"v2|{LENGTH}|{sorted(PAUSE.items())}|{END_PAD}" + ("" if (SPLIT, NOISE, NOISE_W) == ("clause", 0.667, 0.8) else f"|{SPLIT}|{NOISE}|{NOISE_W}") + ("|polish1" if POLISH else "") + (f"|rate{RATE}" if RATE else "") + ("|cont1" if CONT else "")
 
 ap = argparse.ArgumentParser()
 ap.add_argument("lines")
@@ -118,6 +121,7 @@ NARR_PATH = pathlib.Path(__file__).with_name("narration_he.json")
 NARR = json.loads(NARR_PATH.read_text("utf-8")) if NARR_PATH.exists() else {}
 KEY_OF = {l["text"]: l["key"] for l in lines}
 fnv_key = lambda text: KEY_OF.get(text, "")
+MID = {l["text"] for l in lines if l.get("last") is False}   # sentences that do not end their scene
 
 def recipe(text):
     if PROVIDER == "google":
@@ -125,7 +129,7 @@ def recipe(text):
     used = sorted({f"{w}={lex_for(w)}" for w in text.split() if lex_for(w)})
     pre = NARR.get(fnv_key(text), {})
     ph = pre.get("ph", "") if pre.get("text") == text else ""
-    return hashlib.sha1(f"{a.voice}|{SETTINGS}|{text}|{used}|{ph}".encode()).hexdigest()[:12]
+    return hashlib.sha1(f"{a.voice}|{SETTINGS}|{text}|{used}|{ph}".encode() + (b"|mid" if CONT and text in MID else b"")).hexdigest()[:12]
 
 man_path = out / "manifest.json"
 old = json.loads(man_path.read_text("utf-8")) if man_path.exists() else {}
@@ -256,6 +260,8 @@ elif todo:
                     else:
                         merged += [parts[j], parts[j + 1]]
                 parts = merged
+            if CONT and l["text"] in MID:
+                parts[-1] = re.sub(r"\.\s*$", ",", parts[-1].rstrip())
             audio, sr = [], 22050
             for j in range(0, len(parts), 2):
                 chunk = parts[j].strip()
