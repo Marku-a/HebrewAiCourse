@@ -1,0 +1,86 @@
+name: Narration audio (F5-TTS, Shaul's voice)
+
+# Records every narration sentence with F5-TTS Hebrew in Shaul Amsterdamski's voice.
+# F5 is slow without a GPU (about 1-2 minutes a sentence), so the work is split over 20 machines.
+# Only sentences whose text or niqqud changed are recorded again. Free: the repository is public.
+
+on:
+  push:
+    paths-ignore: ['audio/**', '**.md']
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Record every sentence again'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: narration
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/extract-lines.mjs index.html > lines.json
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12', cache: pip, cache-dependency-path: tools/f5/requirements.txt }
+      - name: Install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -r tools/f5/requirements.txt
+      - uses: actions/cache@v4
+        with: { path: models, key: f5-models-v1 }
+      - name: Download models
+        run: |
+          mkdir -p models/f5 models/vocos
+          hf=https://huggingface.co
+          [ -f models/f5/model.safetensors ] || curl -fsSLo models/f5/model.safetensors $hf/Yzamari/f5tts-hebrew-v2/resolve/main/model.safetensors
+          [ -f models/f5/vocab.txt ] || curl -fsSLo models/f5/vocab.txt $hf/Yzamari/f5tts-hebrew-v2/resolve/main/vocab.txt
+          [ -f models/vocos/config.yaml ] || curl -fsSLo models/vocos/config.yaml $hf/charactr/vocos-mel-24khz/resolve/main/config.yaml
+          [ -f models/vocos/pytorch_model.bin ] || curl -fsSLo models/vocos/pytorch_model.bin $hf/charactr/vocos-mel-24khz/resolve/main/pytorch_model.bin
+      - name: Record this shard
+        run: python tools/f5/f5_audio.py lines.json --models models --out audio --shard ${{ matrix.shard }} --shards 20 ${{ inputs.force && '--force' || '' }}
+      - name: Collect new files
+        if: success() || failure()
+        run: |
+          mkdir -p new
+          git status --porcelain audio | awk '{print $2}' | grep '\.mp3$' | xargs -r -I{} cp {} new/ || true
+          ls new | wc -l
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with: { name: 'audio-${{ matrix.shard }}', path: new, if-no-files-found: ignore, retention-days: 3 }
+
+  commit:
+    needs: record
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/extract-lines.mjs index.html > lines.json
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'audio-*', path: new, merge-multiple: true }
+      - name: Manifest
+        run: python3 tools/f5/f5_audio.py lines.json --manifest-only --out audio --new new
+      - name: Commit audio
+        run: |
+          git add -A audio
+          if git diff --cached --quiet; then echo "audio up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update narration audio (F5-TTS)"
+          git pull --rebase -q && git push

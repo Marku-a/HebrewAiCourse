@@ -1,8 +1,8 @@
 name: Narration audio + GitHub Pages
 
+# Legacy: the Piper/Google pipeline. Narration is now recorded by narration-f5.yml,
+# so this runs only by hand (it would replace the F5 audio).
 on:
-  push:
-    paths-ignore: ['audio/**', '**.md']
   workflow_dispatch:
     inputs:
       force:
