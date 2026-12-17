@@ -10,6 +10,9 @@ The `piper` field is the reviewed Dicta niqqud. Two things F5 misreads are fixed
   the last one). Dicta left stale marks that disagree with the reviewed phonemes (טוֹקֶ֫נִים read
   TOkenim). The marks are rebuilt from the stress in `ph`, and STRESS fixes words whose `ph` is
   itself wrong (loanwords like טוֹקֶן, מוֹדֶל, אִינְטֶרְנֶט are stressed early in Israeli speech).
+- vocal shva: the meteg (U+05BD) tells F5 to say "e" for a shva. Dicta put it on word-initial
+  clusters that everyday Hebrew says without a vowel (סְֽפָרִים read se-farim, not sfarim). It is
+  dropped at the start of a stem when the letter is not י/ל/מ/נ/ר and the next one is not guttural.
 """
 import json, re, sys, pathlib
 
@@ -33,6 +36,8 @@ STRESS = {
 RESPELL = {
     "בַּטֵּ֫לֵפוֹן": "בַּטֶּ֫לֶפוֹן",            # TE-le-fon, segol as in everyday spelling
     "וּמַאֲמָרִים": "וּמַאֲמָרִ֫ים",          # ma-a-ma-RIM: mark the final syllable too
+    "בְּֽפ֫וֹעַל": "בְּֽפֹ֫ועַל",              # be-PO-al, not be-PU-al: holam on the פ, as Phonikud writes it
+    "סְבִיב": "סָבִיב",                      # sa-VIV (Dicta gave a shva)
 }
 PREFIXES = ("", "ה", "ו", "ל", "ב", "כ", "מ", "ש", "וה", "שה", "כש", "כשה", "מה", "לה", "בה", "וב", "ול")
 STRESS = {p + w: n for w, n in STRESS.items() for p in PREFIXES}
@@ -61,6 +66,26 @@ def nuclei(cl):
         elif marks & VOWELS:
             out.append(i)
     return out
+
+SHVA, VSHVA, GUTTURAL = "\u05b0", "\u05bd", "אהחע"
+
+def fix_vocal_shva(cl):
+    """drop the vocal-shva mark where Israeli speech has a plain cluster (sfarim, gvul, ha-pkudot)"""
+    L = [i for i, c in enumerate(cl) if "\u05D0" <= c[0] <= "\u05EA"]
+    for n, i in enumerate(L[:2]):
+        c = cl[i]
+        if VSHVA not in c or SHVA not in c or n + 1 >= len(L):
+            continue
+        nxt = cl[L[n + 1]][0]
+        if nxt in GUTTURAL or nxt == c[0]:
+            continue
+        first = cl[L[0]]
+        if n == 0 and c[0] in "גדזסצקתפט":
+            cl[i] = c.replace(VSHVA, "")
+        elif n == 1 and set(first[1:]) & (VOWELS - {SHVA}) and (
+                (c[0] in "גדזסצקתפט" and first[0] in "הובלכמש") or (c[0] == "ב" and first[0] in "הב" and "\u05b7" in first)):
+            cl[i] = c.replace(VSHVA, "")
+    return cl
 
 def fix_stress(cl, ph):
     letters = [c for c in cl if "\u05D0" <= c[0] <= "\u05EA"]
@@ -92,7 +117,7 @@ def fix_word(w, ph):
     for letter, (hard, soft) in HARD.items():
         if hard in ph and soft not in ph:
             cl = [c + DAGESH if c[0] == letter and DAGESH not in c else c for c in cl]
-    w = "".join(fix_stress(cl, ph))
+    w = "".join(fix_stress(fix_vocal_shva(cl), ph))
     core = w.rstrip(".,:;?!\"")
     return RESPELL.get(core, core) + w[len(core):]
 
