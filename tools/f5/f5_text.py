@@ -30,7 +30,7 @@ STRESS = {
     "מודל": 2, "טוקן": 2, "טוקנייזר": 3, "פלט": 2, "אחרת": 2, "חושפת": 2, "אינטרנט": 3,
     "רובריק": 2, "ג׳יילברייק": 2, "ג׳ייסון": 2, "סיסטם": 2, "איייג׳נט": 2, "אייג׳נט": 2,
     "אסיסטנט": 2, "אינישיאלייז": 4, "טריינינג": 2, "גראונדינג": 3, "גארדריילס": 2,
-    "וקטור": 2, "מסתימת": 2, "פלאגין": 2, "שניים": 2, "אילו": 2, "איפה": 2,
+    "מאמת": 1, "וקטור": 2, "מסתימת": 2, "פלאגין": 2, "שניים": 2, "אילו": 2, "איפה": 2,
 }
 # words F5 still stresses wrongly with correct marks (heard by Asaf): respelled as a nudge
 RESPELL = {
@@ -108,8 +108,12 @@ def fix_stress(cl, ph):
     cl[nu[-n]] += OLE
     return cl
 
+HOOK = {"הוק", "ההוק", "הוקס", "הוקים", "וההוק", "בהוק"}   # English "hook": huk, not hok
+
 def fix_word(w, ph):
     w = w.replace(KK, HOLAM)
+    if bare(w) in HOOK:
+        w = w.replace("וֹק", "וּק")
     if w.startswith("וּפ") and not w.startswith("וּפּ") and not any(w.startswith(k) for k in KEEP_F):
         w = "וּפּ" + w[3:]
     # split into letter + its marks (marks may come in any order, dagesh often after the vowel)
