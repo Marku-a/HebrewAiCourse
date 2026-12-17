@@ -35,8 +35,12 @@ out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
 def text_for(l):
     return f5_text(l["key"], l["text"]) or l["text"]
 
+# another take of a sentence whose default take came out badly (a different random seed)
+TAKE = {"14be1a86": 1, "96b39154": 1}
+
 def recipe(l):
-    return hashlib.sha1(f"{ENGINE}|{REF['vocalized']}|{text_for(l)}".encode()).hexdigest()[:12]
+    t = TAKE.get(l["key"], 0)
+    return hashlib.sha1(f"{ENGINE}|{REF['vocalized']}|{text_for(l)}{'|take%d' % t if t else ''}".encode()).hexdigest()[:12]
 
 man_path = out / "manifest.json"
 old = json.loads(man_path.read_text("utf-8")) if man_path.exists() else {}
@@ -86,7 +90,7 @@ if todo:
     voc = load_vocoder("vocos", is_local=True, local_path=str(m / "vocos"), device="cpu")
     with tempfile.TemporaryDirectory() as tmp:
         for i, l in enumerate(todo, 1):
-            torch.manual_seed(int(l["key"], 16))   # same sentence, same take
+            torch.manual_seed(int(l["key"], 16) + 7919 * TAKE.get(l["key"], 0))   # same sentence, same take
             wav, sr, _ = infer_process(str(HERE / "ref.wav"), REF["vocalized"], text_for(l), model, voc,
                                        mel_spec_type="vocos", nfe_step=32, speed=1.0, device="cpu",
                                        show_info=lambda *x: None)
