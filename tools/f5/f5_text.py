@@ -29,6 +29,11 @@ STRESS = {
     "אסיסטנט": 2, "אינישיאלייז": 4, "טריינינג": 2, "גראונדינג": 3, "גארדריילס": 2,
     "וקטור": 2, "מסתימת": 2, "פלאגין": 2, "שניים": 2, "אילו": 2, "איפה": 2,
 }
+# words F5 still stresses wrongly with correct marks (heard by Asaf): respelled as a nudge
+RESPELL = {
+    "בַּטֵּ֫לֵפוֹן": "בַּטֶּ֫לֶפוֹן",            # TE-le-fon, segol as in everyday spelling
+    "וּמַאֲמָרִים": "וּמַאֲמָרִ֫ים",          # ma-a-ma-RIM: mark the final syllable too
+}
 PREFIXES = ("", "ה", "ו", "ל", "ב", "כ", "מ", "ש", "וה", "שה", "כש", "כשה", "מה", "לה", "בה", "וב", "ול")
 STRESS = {p + w: n for w, n in STRESS.items() for p in PREFIXES}
 
@@ -87,7 +92,9 @@ def fix_word(w, ph):
     for letter, (hard, soft) in HARD.items():
         if hard in ph and soft not in ph:
             cl = [c + DAGESH if c[0] == letter and DAGESH not in c else c for c in cl]
-    return "".join(fix_stress(cl, ph))
+    w = "".join(fix_stress(cl, ph))
+    core = w.rstrip(".,:;?!\"")
+    return RESPELL.get(core, core) + w[len(core):]
 
 def f5_text(key, text):
     n = NARR.get(key, {})
