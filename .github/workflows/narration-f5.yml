@@ -97,7 +97,7 @@ jobs:
       - run: git pull -q
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q faster-whisper==1.1.1
+      - run: pip install -q faster-whisper==1.1.1 requests
       - uses: actions/cache@v4
         with: { path: models/asr, key: asr-ivrit-turbo-ct2-v1 }
       - name: Download recognizer
