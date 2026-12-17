@@ -31,6 +31,7 @@ jobs:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ github.ref_name }}' }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node tools/extract-lines.mjs index.html > lines.json
@@ -69,6 +70,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ github.ref_name }}' }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node tools/extract-lines.mjs index.html > lines.json
@@ -97,7 +99,7 @@ jobs:
       - run: git pull -q
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q faster-whisper==1.1.1 requests
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install -q faster-whisper==1.1.1 requests
       - uses: actions/cache@v4
         with: { path: models/asr, key: asr-ivrit-turbo-ct2-v1 }
       - name: Download recognizer

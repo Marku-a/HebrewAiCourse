@@ -30,13 +30,20 @@ def plain(w):
     # spelling variants that sound the same: matres lectionis, doubled vav/yod
     return re.sub(r"[וי]", "", w)
 
+def load(path):
+    """16 kHz mono float32 via ffmpeg (PyAV's API changed under faster-whisper)"""
+    import subprocess, numpy as np
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ac", "1", "-ar", "16000", "-"],
+                         capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32)
+
 todo = [k for k in man["items"] if rep.get(k, {}).get("recipe") != man["recipes"].get(k)]
 print(f"{len(todo)} clips to check")
 if todo:
     from faster_whisper import WhisperModel
     m = WhisperModel(a.model, device="cpu", compute_type="int8")
     for n, k in enumerate(todo):
-        segs, _ = m.transcribe(str(pathlib.Path(a.audio, k + ".mp3")), language="he", beam_size=5,
+        segs, _ = m.transcribe(load(pathlib.Path(a.audio, k + ".mp3")), language="he", beam_size=5,
                                condition_on_previous_text=False, vad_filter=False)
         heard = " ".join(s.text.strip() for s in segs)
         want, got = words(man["items"][k]), words(heard)
