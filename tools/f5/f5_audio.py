@@ -73,6 +73,12 @@ if todo:
     from omegaconf import OmegaConf
     from f5_tts.infer.utils_infer import load_model, load_vocoder, infer_process
     from f5_tts.model import DiT
+    import torchaudio
+    # torchaudio.load needs torchcodec, whose wheels expect CUDA; on a CPU-only runner read the clip with soundfile
+    def _load(path, *args, **kw):
+        d, sr = sf.read(str(path), dtype="float32", always_2d=True)
+        return torch.from_numpy(d.T.copy()), sr
+    torchaudio.load = _load
     m = pathlib.Path(a.models)
     cfg = OmegaConf.load(str(files("f5_tts").joinpath("configs/F5TTS_v1_Base.yaml")))
     model = load_model(DiT, OmegaConf.to_container(cfg.model.arch), str(m / "f5/model.safetensors"),
