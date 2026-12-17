@@ -84,3 +84,34 @@ jobs:
           git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
           git commit -m "Update narration audio (F5-TTS)"
           git pull --rebase -q && git push
+
+  check:
+    # A Hebrew speech recognizer listens to each new clip and flags words it hears differently.
+    needs: commit
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ github.ref_name }}' }
+      - run: git pull -q
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q faster-whisper==1.1.1
+      - uses: actions/cache@v4
+        with: { path: models/asr, key: asr-ivrit-turbo-ct2-v1 }
+      - name: Download recognizer
+        run: |
+          mkdir -p models/asr
+          for f in config.json model.bin preprocessor_config.json tokenizer.json vocabulary.json; do
+            [ -f models/asr/$f ] || curl -fsSLo models/asr/$f https://huggingface.co/ivrit-ai/whisper-large-v3-turbo-ct2/resolve/main/$f
+          done
+      - run: python tools/f5/asr_check.py --model models/asr --audio audio --report tools/f5/asr_report.json
+      - name: Commit report
+        run: |
+          git add tools/f5/asr_report.json tools/f5/asr_report.md
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Narration check report"
+          git pull --rebase -q && git push
