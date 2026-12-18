@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>מעבדת AI בעברית</title>
+<title>שאול מלמד AI</title>
 <meta name="claude:search" content="קורס אינטראקטיבי בעברית ללימוד בינה מלאכותית: מודלי שפה, טוקנים, פרומפטים, טמפרטורה, הטמעות ו-RAG, סוכנים וכלים. שני מסלולים, יסודות ומתקדמים (רתמות, אימון לרתמה, הנדסת הקשר, הזרקת פרומפט, MCP והערכות). כל שיעור בנוי מסצנות עם תרשימים מונפשים שמסונכרנים להקראה בעברית, תרגילים ובוחן, וכל מונח מוצג גם באנגלית. כולל מילון מונחים עברית-אנגלית. דומה לקורס וידאו אינטראקטיבי או ללומדה.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -338,13 +338,26 @@ footer{padding:24px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1p
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style>
+.proposal{background:#ffd23f;color:#1a1a1a;text-align:center;font:600 15px Rubik,sans-serif;padding:8px 14px}
+.shaulbot{position:relative;display:inline-block;width:var(--s);height:var(--s);flex:none}
+.shaulbot img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:calc(var(--s)*.05) solid #9fb3c8;box-shadow:0 0 0 calc(var(--s)*.03) #5b6b7c inset;background:#000}
+.shaulbot .ant{position:absolute;left:50%;top:calc(var(--s)*-.2);width:calc(var(--s)*.05);height:calc(var(--s)*.22);background:#9fb3c8;transform:translateX(-50%)}
+.shaulbot .ant::after{content:"";position:absolute;left:50%;top:calc(var(--s)*-.07);width:calc(var(--s)*.13);height:calc(var(--s)*.13);border-radius:50%;background:#e0115f;transform:translateX(-50%);box-shadow:0 0 calc(var(--s)*.12) #ff4d8d;animation:blink 2.4s infinite}
+.shaulbot .bolt{position:absolute;top:44%;width:calc(var(--s)*.12);height:calc(var(--s)*.16);background:#9fb3c8;border-radius:30%;right:calc(var(--s)*-.06)}
+.shaulbot .glint{position:absolute;top:43%;left:56%;width:calc(var(--s)*.06);height:calc(var(--s)*.06);border-radius:50%;background:#5ef2ff;box-shadow:0 0 calc(var(--s)*.08) #5ef2ff;animation:blink 3.1s infinite .7s}
+@keyframes blink{0%,80%,100%{opacity:1}88%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.shaulbot *{animation:none!important}}
+.brand .shaulbot{margin-top:6px}
+.herobot{display:flex;align-items:center;gap:22px;margin-bottom:18px}
+.herobot b{display:block;font:800 clamp(28px,4vw,40px) Rubik,sans-serif}
+.herobot small{color:#d6e0ff;font-size:16px}
+</style>
 </head>
 <body>
+<div class="proposal" id="pendingShaul">טיוטה: השם והדמות של שאול אמסטרדמסקי ממתינים לאישורו. הקורס לא יעלה לאוויר עד שיאשר.</div>
 <header class="top">
-  <a class="brand" href="#">
-    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="2" width="26" height="26" rx="8" fill="#e0115f"/><circle cx="10" cy="11" r="2.6" fill="#fff"/><circle cx="20" cy="11" r="2.6" fill="#fff"/><circle cx="15" cy="20" r="2.6" fill="#fff"/><path d="M10 11 15 20 20 11" stroke="#fff" stroke-width="1.6" fill="none"/></svg>
-    מעבדת AI
-  </a>
+  <a class="brand" href="#"><span class="shaulbot" style="--s:34px"><img src="img/shaul.jpg" alt="קריקטורה של שאול אמסטרדמסקי"><i class="ant"></i><i class="bolt"></i><i class="glint"></i></span>שאול מלמד AI</a>
   <nav>
     <a href="#" id="navHome">השיעורים</a>
     <a href="#glossary" id="navGloss">מילון מונחים</a>
@@ -356,6 +369,7 @@ footer{padding:24px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1p
   <section class="hero band">
     <div class="wrap">
       <div>
+        <div class="herobot"><span class="shaulbot" style="--s:110px"><img src="img/shaul.jpg" alt="קריקטורה של שאול אמסטרדמסקי"><i class="ant"></i><i class="bolt"></i><i class="glint"></i></span><div><b>שאול מלמד AI</b><small>קורס בינה מלאכותית בעברית, בקול של שאול אמסטרדמסקי</small></div></div>
         <h1>לומדים בינה מלאכותית בעברית, מהיסוד</h1>
         <p>שיעורים קצרים עם הקראה, אנימציות ותרגול ידני. כל מונח מופיע בעברית וגם באנגלית, למשל <span class="term">הנחיית מערכת <bdi dir="ltr" lang="en">System Prompt</bdi></span>, כדי שתזהו אותו בכל מקום אחר.</p>
         <div class="row">
@@ -429,7 +443,7 @@ footer{padding:24px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1p
   </div>
 </section>
 
-<footer>מעבדת AI · 13 שיעורים בשני מסלולים. קריינות מוקלטת מראש, ובמקומות בלי הקלטה, מנוע הדיבור של הדפדפן.<br><b>תודה לשאול אמסטרדמסקי:</b> קול הקריינות הוא קול סינתטי, לא שאול עצמו שמקריא. הוא נוצר במודל <a href="https://huggingface.co/Yzamari/f5tts-hebrew-v2" target="_blank" rel="noopener">F5-TTS Hebrew</a>, שאומן על עברית מנוקדת, ובהם הקלטות של שאול אמסטרדמסקי מתוך מאגר <a href="https://www.openslr.org/134/" target="_blank" rel="noopener">SASPEECH</a> (פודקאסט ״חיות כיס״ של כאן). הקול שוכפל מהקלטה קצרה של שאול מאותו מאגר. הניקוד נעשה בעזרת Dicta ו-<a href="https://github.com/thewh1teagle/phonikud" target="_blank" rel="noopener">Phonikud</a>. רישיון CC BY-NC 4.0, לשימוש לא מסחרי.</footer>
+<footer>שאול מלמד AI · 13 שיעורים בשני מסלולים. קריינות מוקלטת מראש, ובמקומות בלי הקלטה, מנוע הדיבור של הדפדפן.<br><b>תודה לשאול אמסטרדמסקי:</b> קול הקריינות הוא קול סינתטי, לא שאול עצמו שמקריא. הוא נוצר במודל <a href="https://huggingface.co/Yzamari/f5tts-hebrew-v2" target="_blank" rel="noopener">F5-TTS Hebrew</a>, שאומן על עברית מנוקדת, ובהם הקלטות של שאול אמסטרדמסקי מתוך מאגר <a href="https://www.openslr.org/134/" target="_blank" rel="noopener">SASPEECH</a> (פודקאסט ״חיות כיס״ של כאן). הקול שוכפל מהקלטה קצרה של שאול מאותו מאגר. הניקוד נעשה בעזרת Dicta ו-<a href="https://github.com/thewh1teagle/phonikud" target="_blank" rel="noopener">Phonikud</a>. רישיון CC BY-NC 4.0, לשימוש לא מסחרי.</footer>
 
 <script>
 {
