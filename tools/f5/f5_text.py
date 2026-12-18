@@ -27,7 +27,7 @@ OLE = "\u05ab"
 VOWELS = set(chr(c) for c in range(0x05B1, 0x05BC)) | {KK}
 # bare word (no niqqud) -> stressed syllable counted from the end (1 = last). Prefixes are added below.
 STRESS = {
-    "מודל": 2, "טוקן": 2, "טוקנייזר": 3, "פלט": 2, "אחרת": 2, "חושפת": 2, "אינטרנט": 3,
+    "טוקן": 2, "טוקנייזר": 3, "פלט": 2, "אחרת": 2, "חושפת": 2, "אינטרנט": 3,
     "רובריק": 2, "ג׳יילברייק": 2, "ג׳ייסון": 2, "סיסטם": 2, "איייג׳נט": 2, "אייג׳נט": 2,
     "אסיסטנט": 2, "אינישיאלייז": 4, "טריינינג": 2, "גראונדינג": 3, "גארדריילס": 2,
     "מאמת": 1, "וקטור": 2, "מסתימת": 2, "פלאגין": 2, "שניים": 2, "אילו": 2, "איפה": 2,
@@ -38,8 +38,11 @@ RESPELL = {
     "וּמַאֲמָרִים": "וּמַאֲמָרִ֫ים",          # ma-a-ma-RIM: mark the final syllable too
     "בְּֽפ֫וֹעַל": "בְּֽפֹ֫ועַל",              # be-PO-al, not be-PU-al: holam on the פ, as Phonikud writes it
     "סְבִיב": "סָבִיב",                      # sa-VIV (Dicta gave a shva)
+    "גֵ֫׳יְיסוֹן": "גֶ֫׳ייסוֹן",               # JEY-son: F5 read the tsere before the geresh as kamatz
 }
-PREFIXES = ("", "ה", "ו", "ל", "ב", "כ", "מ", "ש", "וה", "שה", "כש", "כשה", "מה", "לה", "בה", "וב", "ול")
+# milra words F5 still reads milel when they are unmarked (heard by Asaf): 0 = mark the last syllable
+STRESS.update({w: 0 for w in ("מודל", "חיים", "קטנים", "הזיה", "הזיות", "סיבה", "שיחה", "שיחות", "לפספס")})
+PREFIXES = ("", "ה", "ו", "ל", "ב", "כ", "מ", "ש", "וה", "שה", "כש", "כשה", "מה", "לה", "בה", "וב", "ול", "שב", "שבה", "שמ", "וכ")
 STRESS = {p + w: n for w, n in STRESS.items() for p in PREFIXES}
 
 def bare(w):
@@ -100,6 +103,11 @@ def fix_stress(cl, ph):
         if gnuva:
             n += 1  # יוֹדֵ֫עַ: the mark goes before the furtive patah
     nu = nuclei(cl)
+    if n == 0:                            # explicit mark on the last syllable
+        cl = [c.replace(OLE, "") for c in cl]
+        if nu:
+            cl[nu[-1]] += OLE
+        return cl
     if n == 1:
         return [c.replace(OLE, "") for c in cl] if not gnuva else cl
     if len(nu) < n:
@@ -112,8 +120,11 @@ HOOK = {"הוק", "ההוק", "הוקס", "הוקים", "וההוק", "בהוק"
 
 def fix_word(w, ph):
     w = w.replace(KK, HOLAM)
-    if bare(w) in HOOK:
+    b = bare(w)
+    if b in HOOK:
         w = w.replace("וֹק", "וּק")
+    if "פרומפט" in b:                    # prompt: no vowel on the final פ
+        w = w.replace("פְּט", "פּט").replace("פֵּט", "פּט")
     if w.startswith("וּפ") and not w.startswith("וּפּ") and not any(w.startswith(k) for k in KEEP_F):
         w = "וּפּ" + w[3:]
     # split into letter + its marks (marks may come in any order, dagesh often after the vowel)
@@ -121,7 +132,10 @@ def fix_word(w, ph):
     for letter, (hard, soft) in HARD.items():
         if hard in ph and soft not in ph:
             cl = [c + DAGESH if c[0] == letter and DAGESH not in c else c for c in cl]
-    w = "".join(fix_stress(fix_vocal_shva(cl), ph))
+    cl = fix_stress(fix_vocal_shva(cl), ph)
+    if "שיח" in b:                       # שִׂיחָה: F5 read the sin as shin; samekh sounds the same
+        cl = ["ס" + c[1:].replace("\u05c2", "") if c[0] == "ש" and "\u05c2" in c else c for c in cl]
+    w = "".join(cl)
     core = w.rstrip(".,:;?!\"")
     return RESPELL.get(core, core) + w[len(core):]
 

@@ -705,6 +705,7 @@ const barsHTML=l=>l.map(([w,p])=>`<div class="bar"><span>${w}</span><b><i data-w
 const grow=c=>later(()=>c.querySelectorAll('i[data-w]').forEach(i=>i.style.width=i.dataset.w+'%'),60);
 
 /* ---------- speech ---------- */
+const AUD_BASE=1.25; // recorded narration plays a bit faster than recorded: ×1 in the menu is this pace
 const V={ok:'speechSynthesis' in window,voice:null,rate:1,mute:false,run:0};
 /* pre-recorded narration: audio/manifest.json maps fnv1a(sentence) -> mp3 (built by tools/ + GitHub Actions) */
 const TESTLINE='שלום! ככה תישמע ההקראה בשיעורים.';
@@ -715,7 +716,7 @@ if(location.protocol.startsWith('http'))fetch('audio/manifest.json',{cache:'no-c
 /* ?v=recipe: a re-recorded sentence gets a new URL, so the browser never plays an old cached take */
 const audUrl=s=>{const k=fnv(s),r=AUD.rec&&AUD.rec[k];return 'audio/'+k+'.mp3'+(r?'?v='+r:'')};
 const preAud=s=>{if(s&&hasAud(s)){const a=new Audio();a.preload='auto';a.src=audUrl(s);AUD.pre=a}};
-function playAud(s,ok,fail){const a=AUD.el||(AUD.el=new Audio());a.onended=a.onerror=null;a.src=audUrl(s);a.playbackRate=V.rate;
+function playAud(s,ok,fail){const a=AUD.el||(AUD.el=new Audio());a.onended=a.onerror=null;a.src=audUrl(s);a.playbackRate=V.rate*AUD_BASE;
  a.onended=ok;a.onerror=()=>fail('error');const p=a.play();if(p&&p.catch)p.catch(e=>fail(e&&e.name==='NotAllowedError'?'not-allowed':'error'))}
 const FIX='הדרך הקלה: לפתוח את הקורס בדפדפן Microsoft Edge, שיש בו קולות עבריים טבעיים (Avri ו־Hila). במחשב Windows אפשר גם להוסיף קול עברי: הגדרות ← זמן ושפה ← דיבור ← הוספת קולות ← עברית, ואז לרענן את הדף. במק, באייפון ובאייפד יש קול עברי מובנה ב־Safari. בכרום בלי קול עברי במערכת, לא תהיה הקראה.';
 function voiceNote(){const n=$('#vnote'),w=$('#pwarn'),c=V.ok?speechSynthesis.getVoices().length:0;
@@ -1141,8 +1142,8 @@ $('#next').onclick=()=>{if(si<L.scenes.length-1)go(si+1);else{location.hash=''}}
 $('#prev').onclick=()=>go(si-1);
 $('#replay').onclick=()=>{playing=true;updPlay();go(si)};
 $('#dots').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.k)};
-$('#rate').onchange=e=>{V.rate=+e.target.value;try{localStorage.setItem('aiRate',V.rate)}catch(x){}if(AUD.el)AUD.el.playbackRate=V.rate};
-{let r=1;try{r=+localStorage.getItem('aiRate')||1}catch(x){}if([1,1.25,1.5,2].includes(r)){V.rate=r;$('#rate').value=String(r)}}
+$('#rate').onchange=e=>{V.rate=+e.target.value;try{localStorage.setItem('aiRate2',V.rate)}catch(x){}if(AUD.el)AUD.el.playbackRate=V.rate*AUD_BASE};
+{let r=1;try{r=+localStorage.getItem('aiRate2')||1}catch(x){}if([1,1.25,1.5,2].includes(r)){V.rate=r;$('#rate').value=String(r)}}
 $('#mute').onclick=e=>{V.mute=!V.mute;e.currentTarget.setAttribute('aria-pressed',V.mute);if(playing)speakScene()};
 $('#back').onclick=()=>{location.hash=''};
 document.addEventListener('keydown',e=>{if($('#player').hidden)return;const tg=e.target.tagName;if(/INPUT|TEXTAREA|SELECT/.test(tg))return;
