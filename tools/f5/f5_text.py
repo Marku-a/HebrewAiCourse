@@ -39,6 +39,7 @@ RESPELL = {
     "בְּֽפ֫וֹעַל": "בְּֽפֹ֫ועַל",              # be-PO-al, not be-PU-al: holam on the פ, as Phonikud writes it
     "סְבִיב": "סָבִיב",                      # sa-VIV (Dicta gave a shva)
     "גֵ֫׳יְיסוֹן": "גֶ֫׳ייסוֹן",               # JEY-son: F5 read the tsere before the geresh as kamatz
+    "אַנְגִ׳ינִ֫ירִינְג": "אֶנְגִ׳ינִ֫ירִינְג",     # EN-ji-NI-ring
 }
 # milra words F5 still reads milel when they are unmarked (heard by Asaf): 0 = mark the last syllable
 STRESS.update({w: 0 for w in ("מודל", "חיים", "קטנים", "הזיה", "הזיות", "סיבה", "שיחה", "שיחות", "לפספס")})
@@ -136,8 +137,10 @@ def fix_word(w, ph):
     if "שיח" in b:                       # שִׂיחָה: F5 read the sin as shin; samekh sounds the same
         cl = ["ס" + c[1:].replace("\u05c2", "") if c[0] == "ש" and "\u05c2" in c else c for c in cl]
     w = "".join(cl)
+    # geresh: F5 says ג'/צ'/ז' (j, ch, zh) with an ASCII apostrophe; with ׳ it dropped the sound
+    # (tested: אֶנְגִ'ינִירִינְג was heard as "engineering", אֶנְגִ׳ינִירִינְג as "engnirring")
     core = w.rstrip(".,:;?!\"")
-    return RESPELL.get(core, core) + w[len(core):]
+    return (RESPELL.get(core, core) + w[len(core):]).replace("\u05f3", "'")
 
 def f5_text(key, text):
     n = NARR.get(key, {})
