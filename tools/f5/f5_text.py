@@ -103,6 +103,8 @@ def fix_stress(cl, ph):
             return cl  # Phonikud leaves these unmarked (וּמָה): keep as is
         if gnuva:
             n += 1  # יוֹדֵ֫עַ: the mark goes before the furtive patah
+        elif n == 1 and re.search("(ים|ות|ה)$", bare("".join(cl))) and len(nuclei(cl)) > 1:
+            n = 0   # unmarked milra plurals/feminines were read milel (קטנים, הזיה, סיבה): mark the end
     nu = nuclei(cl)
     if n == 0:                            # explicit mark on the last syllable
         cl = [c.replace(OLE, "") for c in cl]
@@ -119,7 +121,7 @@ def fix_stress(cl, ph):
 
 HOOK = {"הוק", "ההוק", "הוקס", "הוקים", "וההוק", "בהוק"}   # English "hook": huk, not hok
 
-def fix_word(w, ph):
+def _fix_word(w, ph):
     w = w.replace(KK, HOLAM)
     b = bare(w)
     if b in HOOK:
@@ -142,14 +144,56 @@ def fix_word(w, ph):
     core = w.rstrip(".,:;?!\"")
     return (RESPELL.get(core, core) + w[len(core):]).replace("\u05f3", "'")
 
+# English terms: the course text already spells them (with niqqud); Dicta's niqqud mangled many
+# (tool -> tol, system -> sistam). Key: the bare course-text word. Value: the F5 spelling, with the
+# stress mark on the English stressed syllable (on the last one too, where F5 needs it).
+TERMS = {
+    "אין": "אִין", "אינישיאלייז": "אִינִ֫ישַׁלַייז", "אייג׳נט": "אֵ֫ייגֶ׳נְט", "אייצ׳": "אֵייצ׳",
+    "אם": "אֶם", "באם": "בְּֽאֶם", "אמבדינגס": "אֶמְבֶּ֫דִינְגְס", "אנג׳ינירינג": "אֶנְגִ׳ינִ֫ירִינְג",
+    "אסיסטנט": "אַסִ֫יסְטֶנְט", "גראונדינג": "גְּרָ֫אוּנְדִּינְג", "ג׳יילברייק": "גֵ֫׳יילְבְּרֵייק",
+    "גארדריילס": "גַ֫ארְדְרֵיילְס", "דיסטריביושן": "דִּיסְטְרִיבְּי֫וּשֶׁן", "היומן": "הְי֫וּמֶן",
+    "הרנס": "הַ֫רְנֶס", "האקינג": "הָ֫אקִינְג", "הלוסיניישן": "הָלוּסִינֵ֫יישֶׁן", "הוקס": "הוּקְס",
+    "וינדואו": "וִ֫ינְדוֹ", "ואיוולס": "וְֽאִיוָ֫לְס", "זירו": "זִ֫ירוֹ", "טיונינג": "טְי֫וּנִינְג",
+    "טריינינג": "טְרֵ֫יינִינְג", "טרייסינג": "טְרֵ֫ייסִינְג", "טימינג": "טַ֫יימִינְג",
+    "טוקנים": "טוֹקֶנִ֫ים", "טוקנייזר": "ט֫וֹקֶנַייזֶר", "טול": "טוּל", "לופ": "לוּפּ",
+    "סטייטלס": "סְטֵ֫ייטְלֶס", "סקילז": "סְקִילְז", "סיסטם": "סִ֫יסְטֶם", "סמפלינג": "סֶ֫מְפְּלִינְג",
+    "סנדבוקס": "סַ֫נְדְבּוֹקְס", "פרומפט": "פְּרוֹמְט", "פיו": "פְיוּ", "פיין": "פַיין",
+    "קשינג": "קֶ֫שִׁינְג", "קולינג": "ק֫וֹלִינְג", "קונטקסט": "ק֫וֹנְטֶקְסְט", "ריוויו": "רִיוְי֫וּ",
+    "ריוורד": "רִיווֹ֫רְד", "רובריק": "ר֫וּבְּרִיק",
+}
+# "prompt": F5 sometimes said prom-pet; without the second פ it is the everyday "promt".
+# After a prefix the פ stays hard, as Israelis say it (be-promt, not bi-fromt).
+PROMPT = {"פְּרוֹמְפּט": "פְּרוֹמְט", "הַפְּרוֹמְפּט": "הַפְּרוֹמְט", "בִּפְרוֹמְפּט": "בְּֽפְּרוֹמְט",
+          "לִפְרוֹמְפּט": "לְֽפְּרוֹמְט", "פְּרוֹמְפּטִים": "פְּרוֹמְטִ֫ים"}
+
+def fix_word(w, ph, tw=""):
+    core = tw.rstrip(".,:;?!\"")
+    # unvocalized text is Hebrew (אם, אין) unless the word is one of these loanwords
+    if bare(core) in TERMS and (re.search("[\u05b0-\u05bc]", core) or bare(core) in ("טוקנים", "פרומפט")):
+        return (TERMS[bare(core)] + tw[len(core):]).replace("\u05f3", "'")
+    w = _fix_word(w, ph)
+    core = w.rstrip(".,:;?!\"")
+    return PROMPT.get(core, core) + w[len(core):]
+
+# Phonikud (the model's training text) writes a letter's marks in this order: shin/sin dot, dagesh,
+# vowel, vocal-shva mark, stress mark. Dicta often puts the dagesh after the vowel, and F5 then
+# softened ב/כ/פ (harve, madvik). Sort every letter's marks into the training order.
+ORDER = {"\u05c1": 0, "\u05c2": 0, DAGESH: 1, "\u05bd": 3, OLE: 4}
+
+def canon(t):
+    return re.sub(r"[\u0591-\u05C7]{2,}", lambda m: "".join(sorted(m.group(0), key=lambda c: ORDER.get(c, 2))), t)
+
 def f5_text(key, text):
     n = NARR.get(key, {})
     if n.get("text") != text or not n.get("piper"):
         return None
     words, phs = n["piper"].split(), n.get("ph", "").split()
     if len(words) != len(phs):
-        return " ".join(w.replace(KK, HOLAM) for w in words)
-    return " ".join(fix_word(w, p) for w, p in zip(words, phs))
+        return canon(" ".join(w.replace(KK, HOLAM) for w in words))
+    tws = text.split()
+    if len(tws) != len(words):
+        tws = [""] * len(words)
+    return canon(" ".join(fix_word(w, p, t) for w, p, t in zip(words, phs, tws)))
 
 if __name__ == "__main__":
     lines = json.load(open(sys.argv[1], encoding="utf-8"))
