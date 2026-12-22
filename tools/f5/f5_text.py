@@ -38,7 +38,7 @@ RESPELL = {
     "וּמַאֲמָרִים": "וּמַאֲמָרִ֫ים",          # ma-a-ma-RIM: mark the final syllable too
     "בְּֽפ֫וֹעַל": "בְּֽפֹ֫ועַל",              # be-PO-al, not be-PU-al: holam on the פ, as Phonikud writes it
     "סְבִיב": "סָבִיב",                      # sa-VIV (Dicta gave a shva)
-    "גֵ֫׳יְיסוֹן": "גֶ֫׳ייסוֹן",               # JEY-son: F5 read the tsere before the geresh as kamatz
+    "גֵ֫׳יְיסוֹן": "ג׳ֵ֫ייסוֹן",               # JEY-son: F5 read the tsere before the geresh as kamatz
     "אַנְגִ׳ינִ֫ירִינְג": "אֶנְגִ׳ינִ֫ירִינְג",     # EN-ji-NI-ring
 }
 # milra words F5 still reads milel when they are unmarked (heard by Asaf): 0 = mark the last syllable
