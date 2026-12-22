@@ -38,7 +38,7 @@ def text_for(l):
 # another take of a sentence whose default take came out badly (a different random seed)
 TAKE = {"14be1a86": 1, "96b39154": 1,
         # 2026-12-21: "promet" (4d3c6086, e8297455); soft ב read hard: bebitachon, bebakasha, ubasof
-        "4d3c6086": 1, "e8297455": 1, "49e5b28a": 1, "3ea092fc": 1, "fa9a91ad": 1}
+        "4d3c6086": 2, "e8297455": 2, "49e5b28a": 1, "3ea092fc": 1, "fa9a91ad": 1}
 
 def recipe(l):
     t = TAKE.get(l["key"], 0)
