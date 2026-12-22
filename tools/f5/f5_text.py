@@ -31,6 +31,7 @@ STRESS = {
     "רובריק": 2, "ג׳יילברייק": 2, "ג׳ייסון": 2, "סיסטם": 2, "איייג׳נט": 2, "אייג׳נט": 2,
     "אסיסטנט": 2, "אינישיאלייז": 4, "טריינינג": 2, "גראונדינג": 3, "גארדריילס": 2,
     "מאמת": 1, "וקטור": 2, "מסתימת": 2, "פלאגין": 2, "שניים": 2, "אילו": 2, "איפה": 2,
+    "שרת": 0, "שרתי": 0,   # server: sha-RAT, was read SHA-rat
 }
 # words F5 still stresses wrongly with correct marks (heard by Asaf): respelled as a nudge
 RESPELL = {
@@ -193,7 +194,10 @@ def f5_text(key, text):
     tws = text.split()
     if len(tws) != len(words):
         tws = [""] * len(words)
-    return canon(" ".join(fix_word(w, p, t) for w, p, t in zip(words, phs, tws)))
+    out = " ".join(fix_word(w, p, t) for w, p, t in zip(words, phs, tws))
+    # MCP as one word, stressed at the end: as three words F5 said "em si fi" (tested 2026-12-22)
+    out = re.sub("אֶם סִי פ[\u05b4\u05bc]+י", "אֶמְסִיפ\u05bc\u05b4\u05abי", out)
+    return canon(out)
 
 if __name__ == "__main__":
     lines = json.load(open(sys.argv[1], encoding="utf-8"))
